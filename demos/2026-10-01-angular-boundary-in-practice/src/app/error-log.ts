@@ -1,7 +1,7 @@
 import { ErrorDetails, ErrorHandler, Injectable, inject, signal } from '@angular/core';
 
 export interface LoggedError {
-  source: 'onViewError' | 'handleError';
+  source: 'onViewError' | 'handleError' | 'router onError' | 'navigation error';
   message: string;
   detail?: string;
 }
