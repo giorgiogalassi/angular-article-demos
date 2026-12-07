@@ -1,4 +1,5 @@
 import { Component, inject, resource, signal } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { ErrorLog } from './error-log';
 import { ChartDashboard, ChartError, Order, OrderSummary, RevenueChart } from './widgets';
 
@@ -6,10 +7,10 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 @Component({
   selector: 'app-root',
-  imports: [RevenueChart, ChartDashboard, OrderSummary],
+  imports: [RevenueChart, ChartDashboard, OrderSummary, RouterLink, RouterOutlet],
   template: `
     <h1>&#64;boundary in practice</h1>
-    <p class="hint">Angular 22.2 · developer preview. Every error below also shows up in the log at the bottom.</p>
+    <p class="hint">Angular 22.3 · developer preview (<code>&#64;boundary</code> since 22.2, route error boundaries since 22.3). Every error below also shows up in the log at the bottom.</p>
 
     <!-- 1. The basics: $error and $reset() -->
     <section>
@@ -125,6 +126,34 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
         The inner <code>&#64;error</code> only matches a <code>ChartError</code>. Throw a plain <code>Error</code> and
         nothing matches: Angular throws a <code>BoundaryError</code> with the original as its <code>cause</code>, and the
         outer boundary catches it. Pick "no error" before retrying.
+      </p>
+    </section>
+
+    <!-- 6. Route error boundaries (22.3): a fallback per route -->
+    <section>
+      <h2>6. Route error boundaries (22.3)</h2>
+      <nav class="routes">
+        <a routerLink="/">home</a>
+        <a routerLink="/users/42">users/42</a>
+        <a routerLink="/users/broken">users/broken</a>
+        <a routerLink="/settings">settings</a>
+        <a routerLink="/invoices">invoices</a>
+        <a routerLink="/guarded">guarded</a>
+        <a routerLink="/lazy-broken">lazy-broken</a>
+      </nav>
+
+      <router-outlet />
+
+      <p class="hint">
+        <code>withErrorBoundaries()</code> in <code>app.config.ts</code> sets a <code>defaultErrorComponent</code>;
+        <code>users/:id</code> overrides it with its own <code>errorComponent</code>, which still gets the
+        <code>id</code> param. <code>users/broken</code> throws in a template expression, <code>settings</code> in its
+        constructor, <code>invoices</code> reads a failed <code>resource()</code>: all three show a fallback in the
+        outlet. <code>guarded</code> throws in a guard, during navigation, so no fallback: the log shows it under
+        "navigation error". <code>lazy-broken</code> rejects its <code>loadComponent</code>: that is a navigation
+        error too, the URL stays where it was. Caught errors reach <code>onError</code>, not
+        <code>ErrorHandler</code>. There is no reset API yet: to recover, navigate away (from
+        <code>users/broken</code> to <code>users/42</code> is enough).
       </p>
     </section>
 
